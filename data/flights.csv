@@ -1,0 +1,3 @@
+number,origin,destination,departure_utc,arrival_utc,capacity,fare_cents
+sk101, lax ,jfk,2027-06-01T15:15:00Z,2027-06-01T20:40:00Z,12,24900
+SK210,SFO,sea,2027-06-01T18:40:00Z,2027-06-01T20:47:00Z,18,15500
