@@ -13,3 +13,14 @@ CREATE TABLE IF NOT EXISTS flights (
     CHECK (origin <> destination),
     UNIQUE (number, departure_utc)
 );
+
+CREATE TABLE IF NOT EXISTS bookings (
+    reference TEXT PRIMARY KEY NOT NULL,
+    flight_id INTEGER NOT NULL REFERENCES flights(id),
+    passenger_email TEXT NOT NULL,
+    passengers INTEGER NOT NULL CHECK (passengers > 0),
+    total_cents INTEGER NOT NULL CHECK (total_cents > 0),
+    status TEXT NOT NULL DEFAULT 'CONFIRMED'
+        CHECK (status IN ('CONFIRMED', 'CANCELLED')),
+    created_utc TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+);
