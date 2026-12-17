@@ -13,6 +13,7 @@ WHERE origin = :origin
   AND destination = :destination
   AND seats_available >= :passengers
   AND (:departure_date IS NULL OR date(departure_utc) = :departure_date)
+  AND sales_status = 'OPEN'
 ORDER BY departure_utc, number
 """
 

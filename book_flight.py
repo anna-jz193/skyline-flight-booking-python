@@ -29,10 +29,11 @@ def book_flight(number, departure, passengers, email):
                 SET seats_available = seats_available - :passengers
                 WHERE number = :number AND departure_utc = :departure
                   AND seats_available >= :passengers
+                  AND sales_status = 'OPEN'
                 """, parameters)
 
             if result.rowcount != 1:
-                raise ValueError("Flight not found or not enough seats.")
+                raise ValueError("Flight not found, sales paused, or not enough seats.")
 
             connection.execute("""
                 INSERT INTO bookings (
