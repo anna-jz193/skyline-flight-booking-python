@@ -15,6 +15,7 @@
     li { background: white; padding: 1rem; margin-bottom: .5rem; border-radius: .5rem; }
   </style>
   <script src="search.js" defer></script>
+  <script type="module" src="trips.js"></script>
 </head>
 <body>
   <main>
@@ -41,6 +42,26 @@
             <button type="submit">Confirm booking</button>
         </form>
         <p id="booking-message" role="status"></p>
+    </section>
+    <section id="my-trips">
+        <h2>My Trips</h2>
+
+        <form id="trip-form">
+            <label>
+                Confirmation reference
+                <input name="reference" minlength="32" maxlength="32" required>
+            </label>
+            <label>
+                Email
+                <input name="email" type="email" required>
+            </label>
+            <button type="submit">Find booking</button>
+        </form>
+
+        <p id="trip-message" role="status"></p>
+        <p id="trip-details"></p>
+        <p id="trip-status"></p>
+        <button id="cancel-trip" type="button" hidden>Cancel booking</button>
     </section>
   </main>
 </body>
