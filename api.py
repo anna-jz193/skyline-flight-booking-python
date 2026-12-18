@@ -1,7 +1,7 @@
 from datetime import date
-from typing import Optional
+from typing import Literal, Optional
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Depends
 from pydantic import BaseModel, Field
 
 from book_flight import book_flight
@@ -13,6 +13,16 @@ from lookup_booking import lookup_booking
 
 from pathlib import Path
 from fastapi.staticfiles import StaticFiles
+
+import os
+import sqlite3
+from contextlib import closing
+from secrets import compare_digest
+
+from fastapi.security import APIKeyHeader
+
+from flight_sales import DB_PATH, set_sales_status
+from inventory_report import REPORT_SQL
 
 app = FastAPI(title="Skyline Flight Booking API")
 WEB_DIR = Path(__file__).resolve().parent / "web"
@@ -85,3 +95,59 @@ def cancel_existing_booking(request: BookingAccess):
         raise HTTPException(status_code=404, detail=str(error)) from error
 
     return {"status": "CANCELLED", "changed": changed}
+
+
+
+ops_key_header = APIKeyHeader(name="X-Ops-Key", auto_error=False)
+
+
+def require_operator(provided_key: Optional[str] = Depends(ops_key_header)):
+    expected_key = os.environ.get("SKYLINE_OPS_KEY")
+
+    if not expected_key:
+        raise HTTPException(
+            status_code=503,
+            detail="Operations access is not configured.",
+        )
+
+    if not provided_key or not compare_digest(
+        provided_key.encode(), expected_key.encode()
+    ):
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid operations key.",
+            headers={"WWW-Authenticate": "APIKey"},
+        )
+
+
+class SalesChange(BaseModel):
+    number: str = Field(min_length=1)
+    departure_utc: str = Field(min_length=1)
+    sales_status: Literal["OPEN", "PAUSED"]
+
+
+@app.get("/ops/flights", dependencies=[Depends(require_operator)])
+def get_operations_flights():
+    with closing(sqlite3.connect(DB_PATH)) as connection:
+        connection.row_factory = sqlite3.Row
+        rows = connection.execute(REPORT_SQL).fetchall()
+
+    return {"flights": [dict(row) for row in rows]}
+
+
+@app.patch("/ops/flights/sales", dependencies=[Depends(require_operator)])
+def change_flight_sales(request: SalesChange):
+    try:
+        set_sales_status(
+            request.number,
+            request.departure_utc,
+            request.sales_status,
+        )
+    except ValueError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from error
+
+    return {
+        "number": request.number.strip().upper(),
+        "departure_utc": request.departure_utc,
+        "sales_status": request.sales_status,
+    }
