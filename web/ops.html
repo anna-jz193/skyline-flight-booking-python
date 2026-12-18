@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Skyline Operations</title>
+  <script type="module" src="ops.js"></script>
+  <style>
+    body { font: 1rem system-ui, sans-serif; color: #18253b; background: #f3f6fb; }
+    main { max-width: 58rem; margin: 3rem auto; padding: 0 1rem; }
+    input, button { font: inherit; padding: .5rem; }
+    button { color: white; background: #264e9b; border: 0; border-radius: .4rem; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; background: white; }
+    th, td { padding: .75rem; text-align: left; border-bottom: 1px solid #dce3ef; }
+  </style>
+</head>
+<body>
+  <main>
+    <a href="/web/">Traveler search</a>
+    <h1>Skyline Operations</h1>
+
+    <form id="ops-form">
+      <label>
+        Operations key
+        <input name="key" type="password" required>
+      </label>
+      <button type="submit">Load flights</button>
+    </form>
+
+    <p id="ops-message" role="status"></p>
+
+    <div class="table-wrap">
+      <table id="ops-table" hidden>
+        <thead>
+          <tr>
+            <th scope="col">Flight</th>
+            <th scope="col">Departure (UTC)</th>
+            <th scope="col">Available / capacity</th>
+            <th scope="col">Sales status</th>
+            <th scope="col">Action</th>
+          </tr>
+        </thead>
+        <tbody id="ops-rows"></tbody>
+      </table>
+    </div>
+  </main>
+</body>
+</html>
