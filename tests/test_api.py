@@ -1,7 +1,4 @@
 import os
-import shutil
-import subprocess
-import sys
 import unittest
 from contextlib import ExitStack
 from pathlib import Path
@@ -9,6 +6,7 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
+from tests.pipeline_fixture import build_test_database
 
 import api
 import book_flight
@@ -17,7 +15,6 @@ import flight_sales
 import lookup_booking
 import search_flights
 
-PROJECT_DIR = Path(__file__).resolve().parents[1]
 ROUTE = {"origin": "LAX", "destination": "JFK", "date": "2027-06-01"}
 FLIGHT = {"number": "SK101", "departure_utc": "2027-06-01T15:15:00Z"}
 BOOKING = {**FLIGHT, "passengers": 2, "email": "alex@example.com"}
@@ -29,23 +26,7 @@ class BookingApiTests(unittest.TestCase):
         resources = ExitStack()
         self.addCleanup(resources.close)
         test_dir = Path(resources.enter_context(TemporaryDirectory()))
-        (test_dir / "data").mkdir()
-
-        for filename in (
-            "schema.sql", "init_db.py", "ingest.py", "load_db.py", "data/flights.csv"
-        ):
-            shutil.copy2(PROJECT_DIR / filename, test_dir / filename)
-
-        for script in ("init_db.py", "load_db.py"):
-            subprocess.run(
-                [sys.executable, script],
-                cwd=test_dir,
-                check=True,
-                capture_output=True,
-                text=True,
-            )
-
-        db_path = test_dir / "data" / "flights.sqlite"
+        db_path = build_test_database(test_dir)
         for module in (
             api, book_flight, cancel_booking, flight_sales, lookup_booking, search_flights
         ):
