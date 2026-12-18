@@ -11,7 +11,12 @@ from search_flights import search_flights
 from cancel_booking import cancel_booking
 from lookup_booking import lookup_booking
 
+from pathlib import Path
+from fastapi.staticfiles import StaticFiles
+
 app = FastAPI(title="Skyline Flight Booking API")
+WEB_DIR = Path(__file__).resolve().parent / "web"
+app.mount("/web", StaticFiles(directory=WEB_DIR, html=True), name="web")
 
 
 # check if the flight is available for booking and return the list of flights

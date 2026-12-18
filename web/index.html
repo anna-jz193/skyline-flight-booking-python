@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Skyline Flight Search</title>
+  <style>
+    body { font: 1rem system-ui, sans-serif; background: #f3f6fb; color: #18253b; }
+    main { max-width: 48rem; margin: 3rem auto; padding: 0 1rem; }
+    form { display: flex; flex-wrap: wrap; align-items: end; gap: 1rem; }
+    label { display: grid; gap: .35rem; }
+    input, button { font: inherit; padding: .5rem; }
+    button { background: #264e9b; color: white; border: 0; border-radius: .4rem; }
+    ul { padding: 0; list-style: none; }
+    li { background: white; padding: 1rem; margin-bottom: .5rem; border-radius: .5rem; }
+  </style>
+  <script src="search.js" defer></script>
+</head>
+<body>
+  <main>
+    <h1>Skyline Flight Search</h1>
+    <form id="flight-search">
+      <label>From <input name="origin" value="LAX" maxlength="3" required></label>
+      <label>To <input name="destination" value="JFK" maxlength="3" required></label>
+      <label>Departure date (UTC) <input name="date" type="date" value="2027-06-01"></label>
+      <label>Travelers <input name="passengers" type="number" min="1" value="1" required></label>
+      <button type="submit">Search flights</button>
+    </form>
+    <p id="search-message" role="status"></p>
+    <ul id="flight-results"></ul>
+  </main>
+</body>
+</html>
