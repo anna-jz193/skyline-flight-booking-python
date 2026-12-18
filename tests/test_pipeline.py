@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 import book_flight
 import cancel_booking
+import load_db
 from tests.pipeline_fixture import build_test_database, run_script
 
 NUMBER = "SK101"
@@ -69,3 +70,46 @@ class PipelineTests(unittest.TestCase):
 
         sfo = routes[("2027-06-01", "SFO", "SEA")]
         self.assertEqual(sfo["cancellation_rate"], "")
+
+    def test_invalid_late_csv_row_rolls_back_previous_batch(self):
+        csv_path = self.test_dir / "data" / "flights.csv"
+        with csv_path.open(encoding="utf-8", newline="") as file:
+            reader = csv.DictReader(file)
+            fields = reader.fieldnames
+            flight = next(reader)
+
+        with csv_path.open("w", encoding="utf-8", newline="") as file:
+            writer = csv.DictWriter(file, fieldnames=fields)
+            writer.writeheader()
+            writer.writerow({**flight, "number": "SK-VALID"})
+            writer.writerow({**flight, "number": "SK-INVALID", "fare_cents": "free"})
+
+        with patch.object(load_db, "BATCH_SIZE", 1):
+            with self.assertRaisesRegex(ValueError, "Line 3: fare_cents must be an integer"):
+                load_db.import_flights(csv_path, self.db_path)
+
+        with closing(sqlite3.connect(self.db_path)) as connection:
+            rows = connection.execute("SELECT number FROM flights ORDER BY number").fetchall()
+        self.assertEqual(rows, [("SK101",), ("SK210",)])
+
+    def test_reinitializing_adds_indexes_to_existing_database(self):
+        self.book(2)
+        with closing(sqlite3.connect(self.db_path)) as connection, connection:
+            connection.execute("DROP INDEX flights_departure_number_idx")
+            connection.execute("DROP INDEX flights_route_departure_idx")
+            connection.execute("DROP INDEX bookings_flight_status_idx")
+
+        run_script(self.test_dir, "init_db.py")
+
+        with closing(sqlite3.connect(self.db_path)) as connection:
+            indexes = {
+                row[0] for row in connection.execute("SELECT name FROM sqlite_master WHERE type='index'")
+            }
+            self.assertTrue({
+                "flights_departure_number_idx", "flights_route_departure_idx",
+                "bookings_flight_status_idx",
+            } <= indexes)
+            self.assertEqual(connection.execute(
+                "SELECT seats_available FROM flights WHERE number = ?", (NUMBER,)
+            ).fetchone()[0], 10)
+            self.assertEqual(connection.execute("SELECT COUNT(*) FROM bookings").fetchone()[0], 1)

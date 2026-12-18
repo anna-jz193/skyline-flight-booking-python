@@ -14,15 +14,13 @@ def parse_positive_int(value, field, line_number):
     return number
 
 
-def load_flights(csv_path):
-    flights = []
-
+def iter_flights(csv_path):
     with csv_path.open(encoding="utf-8", newline="") as file:
         reader = csv.DictReader(file)
 
         for row in reader:
             line_number = reader.line_num
-            flight = {
+            yield {
                 "number": row["number"].strip().upper(),
                 "origin": row["origin"].strip().upper(),
                 "destination": row["destination"].strip().upper(),
@@ -31,9 +29,10 @@ def load_flights(csv_path):
                 "capacity": parse_positive_int(row["capacity"], "capacity", line_number),
                 "fare_cents": parse_positive_int(row["fare_cents"], "fare_cents", line_number)
             }
-            flights.append(flight)
 
-    return flights
+
+def load_flights(csv_path):
+    return list(iter_flights(csv_path))
 
 
 if __name__ == "__main__":

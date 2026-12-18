@@ -1,6 +1,7 @@
 import os
+import sqlite3
 import unittest
-from contextlib import ExitStack
+from contextlib import ExitStack, closing
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -27,6 +28,7 @@ class BookingApiTests(unittest.TestCase):
         self.addCleanup(resources.close)
         test_dir = Path(resources.enter_context(TemporaryDirectory()))
         db_path = build_test_database(test_dir)
+        self.db_path = db_path
         for module in (
             api, book_flight, cancel_booking, flight_sales, lookup_booking, search_flights
         ):
@@ -79,3 +81,43 @@ class BookingApiTests(unittest.TestCase):
         reopened = self.client.patch(path, headers=OPS_HEADERS, json=resume)
         self.assertEqual(reopened.status_code, 200)
         self.assertEqual(self.client.get("/flights", params=ROUTE).json()["count"], 1)
+
+    def test_operations_cursor_handles_equal_departure_times(self):
+        with closing(sqlite3.connect(self.db_path)) as connection, connection:
+            connection.execute("""
+                INSERT INTO flights (
+                    number, origin, destination, departure_utc, arrival_utc,
+                    capacity, seats_available, fare_cents
+                )
+                SELECT 'SK102', origin, destination, departure_utc, arrival_utc,
+                       capacity, seats_available, fare_cents
+                FROM flights WHERE number = 'SK101'
+            """)
+
+        first = self.client.get("/ops/flights", headers=OPS_HEADERS, params={"limit": 1})
+        self.assertEqual(first.status_code, 200)
+        page = first.json()
+        self.assertEqual([row["number"] for row in page["flights"]], ["SK101"])
+
+        second = self.client.get("/ops/flights", headers=OPS_HEADERS, params={
+            "limit": 1, "cursor": page["next_cursor"],
+        })
+        self.assertEqual(second.status_code, 200)
+        page = second.json()
+        self.assertEqual([row["number"] for row in page["flights"]], ["SK102"])
+
+        third = self.client.get("/ops/flights", headers=OPS_HEADERS, params={
+            "limit": 1, "cursor": page["next_cursor"],
+        }).json()
+        self.assertEqual([row["number"] for row in third["flights"]], ["SK210"])
+        self.assertIsNone(third["next_cursor"])
+
+        filtered = self.client.get("/ops/flights", headers=OPS_HEADERS, params={"number": "sk102"})
+        self.assertEqual(filtered.status_code, 200)
+        self.assertEqual([row["number"] for row in filtered.json()["flights"]], ["SK102"])
+
+    def test_operations_rejects_invalid_paging_parameters(self):
+        malformed = self.client.get("/ops/flights", headers=OPS_HEADERS, params={"cursor": "invalid!"})
+        too_many = self.client.get("/ops/flights", headers=OPS_HEADERS, params={"limit": 101})
+        self.assertEqual(malformed.status_code, 400)
+        self.assertEqual(too_many.status_code, 422)

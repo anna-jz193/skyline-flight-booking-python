@@ -8,9 +8,9 @@ and a route-level reporting pipeline.
 
 - **Traveler portal** — Search by route, UTC departure date, and party size.
   Book a flight, then look up or cancel the reservation in My Trips.
-- **Operations console** — View seat inventory and pause or resume sales.
-  Paused flights remain visible to operators while new reservations are blocked.
-- **Data pipeline** — Validate and import a flight CSV, reconcile inventory
+- **Operations console** — Browse inventory 50 flights at a time, filter by flight number,
+  and pause or resume sales. Paused flights remain visible to operators.
+- **Data pipeline** — Import validated flight CSVs in batches, reconcile inventory
   against confirmed passenger counts, and export daily route metrics for Tableau.
 
 ## Quick start
@@ -48,7 +48,24 @@ python -m uvicorn api:app --reload --host 127.0.0.1
 
 Enter the generated key on the local operations page. Pause `SK101`, check
 that it disappears from the traveler search, and resume sales to make it
-available again.
+available again. On larger schedules, enter an exact flight number to narrow
+the list and use **Next** and **Previous** to browse departures.
+
+The authenticated `GET /ops/flights` endpoint accepts `number`, `limit` (1–100,
+default 50), and an optional `cursor`. It returns `flights` and
+`next_cursor`. Send the returned cursor back with the same filter to advance.
+A null cursor indicates the last page.
+
+## Upgrade an existing demo database
+
+Stop the local server and run `python init_db.py` once after updating the
+code. It adds the route search, operations paging, and booking lookup indexes
+to the existing database. Index creation can take longer on a large database.
+
+The CSV loader inserts in batches of 10,000 rows within one transaction. A
+validation error rolls back the import, and rerunning the same schedule
+preserves existing flight inventory and sales status. The import holds a
+SQLite write transaction until the file is processed.
 
 ## Reporting
 
@@ -76,6 +93,40 @@ python -m pip install -r requirements-dev.txt
 python -m unittest discover -s tests -v
 ```
 
-The four tests use temporary SQLite databases. They cover transactional
-booking and repeat cancellation, operator authorization and sales controls,
-repeat imports that preserve inventory, and route metric calculations.
+The quick suite uses temporary SQLite databases. It covers transactional
+booking and cancellation, operator authorization and pagination, upgrade
+compatibility, idempotent imports, rollback on a late invalid row, and route
+metrics. The scale test is skipped in this command by default.
+
+### 8.9 million-row scale test
+
+Run the opt-in test from the project root after installing the development dependencies:
+
+```bash
+SKYLINE_RUN_SCALE_TEST=1 python -m unittest tests.test_scale -v
+```
+
+The test generates exactly **8,900,000 synthetic flight departures** across 36
+airports and 1,260 directional routes. It uses a temporary directory with about
+570 MiB of input CSV, plus its own SQLite database, indexes, and CSV report.
+Allow at least 4 GiB of free space on the temporary filesystem and several
+minutes for the two full imports. On systems with a RAM-backed temporary
+directory, point `TMPDIR` at a directory on disk if needed.
+
+The test checks the initial import count, a repeat import with zero new rows,
+preservation of inventory and idempotent cancellation, two bounded operator
+pages, pause and resume behavior, and the exported route metrics. It also
+checks that the CSV accounts for all 8,900,000 flights.
+
+#### Measured on the synthetic 8.9 million-flight database
+
+| Check | Before | After |
+| --- | --- | --- |
+| Operator list request | HTTP 500 after 199.37 s (memory limit) | HTTP 200 for 50 flights, 9,877 bytes, 4.19 ms median |
+| Date-filtered route search | 540.79 ms median (table scan) | 1.60 ms median (route index) |
+| Repeat CSV import | 66.58 s, 4.88 GiB peak memory | 84.35 s, 54 MiB peak memory, zero rows inserted |
+
+The operator comparison measures the original full response against the first
+page of the revised endpoint. Query medians are from five sequential calls
+in a local Linux test environment. The import change prioritizes bounded
+memory and preserves transactional rollback on bad input.

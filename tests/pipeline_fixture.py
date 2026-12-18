@@ -28,12 +28,17 @@ def run_script(test_dir, script):
     return result.stdout
 
 
-def build_test_database(test_dir):
+def prepare_test_project(test_dir):
     (test_dir / "data").mkdir()
 
     for filename in PIPELINE_FILES:
         shutil.copy2(PROJECT_DIR / filename, test_dir / filename)
 
+    return test_dir / "data" / "flights.sqlite"
+
+
+def build_test_database(test_dir):
+    db_path = prepare_test_project(test_dir)
     run_script(test_dir, "init_db.py")
     run_script(test_dir, "load_db.py")
-    return test_dir / "data" / "flights.sqlite"
+    return db_path

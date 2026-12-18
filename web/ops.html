@@ -8,9 +8,13 @@
   <style>
     body { font: 1rem system-ui, sans-serif; color: #18253b; background: #f3f6fb; }
     main { max-width: 58rem; margin: 3rem auto; padding: 0 1rem; }
+    form, nav:not([hidden]) { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; }
+    label { display: grid; gap: .25rem; }
     input, button { font: inherit; padding: .5rem; }
     button { color: white; background: #264e9b; border: 0; border-radius: .4rem; }
+    button:disabled { opacity: .5; cursor: default; }
     .table-wrap { overflow-x: auto; }
+    nav { margin-top: 1rem; align-items: center; }
     table { width: 100%; border-collapse: collapse; background: white; }
     th, td { padding: .75rem; text-align: left; border-bottom: 1px solid #dce3ef; }
   </style>
@@ -23,7 +27,11 @@
     <form id="ops-form">
       <label>
         Operations key
-        <input name="key" type="password" required>
+        <input name="key" type="password" required aria-describedby="ops-message">
+      </label>
+      <label>
+        Flight number (optional)
+        <input name="number" maxlength="32" placeholder="SK101">
       </label>
       <button type="submit">Load flights</button>
     </form>
@@ -44,6 +52,11 @@
         <tbody id="ops-rows"></tbody>
       </table>
     </div>
+    <nav id="ops-pagination" aria-label="Flight pages" hidden>
+      <button id="ops-previous" type="button" disabled>Previous</button>
+      <span id="ops-page"></span>
+      <button id="ops-next" type="button" disabled>Next</button>
+    </nav>
   </main>
 </body>
 </html>

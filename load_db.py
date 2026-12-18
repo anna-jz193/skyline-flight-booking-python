@@ -1,8 +1,9 @@
 import sqlite3
 from contextlib import closing
+from itertools import islice
 from pathlib import Path
 
-from ingest import load_flights
+from ingest import iter_flights
 
 project_dir = Path(__file__).resolve().parent
 csv_path = project_dir / "data" / "flights.csv"
@@ -19,16 +20,30 @@ INSERT INTO flights (
 ON CONFLICT(number, departure_utc) DO NOTHING
 """
 
-try:
-    flights = load_flights(csv_path)
-except ValueError as error:
-    raise SystemExit(str(error)) from None
 
-with closing(sqlite3.connect(db_path)) as connection:
-    with connection:
-        result = connection.executemany(insert_flight, flights)
-        total = connection.execute("SELECT COUNT(*) FROM flights").fetchone()[0]
+BATCH_SIZE = 10_000
 
-print(f"Rows read: {len(flights)}")
-print(f"Flights inserted: {result.rowcount}")
-print(f"Flights in database: {total}")
+
+def import_flights(source, database):
+    read = inserted = 0
+    with closing(sqlite3.connect(database, timeout=30)) as connection:
+        connection.execute("PRAGMA cache_size = -32768")
+        with connection, closing(iter_flights(source)) as flights:
+            connection.execute("BEGIN IMMEDIATE")
+            while batch := list(islice(flights, BATCH_SIZE)):
+                result = connection.executemany(insert_flight, batch)
+                read += len(batch)
+                inserted += result.rowcount
+            total = connection.execute("SELECT COUNT(*) FROM flights").fetchone()[0]
+    return read, inserted, total
+
+
+if __name__ == "__main__":
+    try:
+        read, inserted, total = import_flights(csv_path, db_path)
+    except ValueError as error:
+        raise SystemExit(str(error)) from None
+
+    print(f"Rows read: {read}")
+    print(f"Flights inserted: {inserted}")
+    print(f"Flights in database: {total}")

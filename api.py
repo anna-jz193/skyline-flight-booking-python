@@ -15,14 +15,11 @@ from pathlib import Path
 from fastapi.staticfiles import StaticFiles
 
 import os
-import sqlite3
-from contextlib import closing
 from secrets import compare_digest
 
 from fastapi.security import APIKeyHeader
 
-from flight_sales import DB_PATH, set_sales_status
-from inventory_report import REPORT_SQL
+from flight_sales import DB_PATH, list_flights_page, set_sales_status
 
 app = FastAPI(title="Skyline Flight Booking API")
 WEB_DIR = Path(__file__).resolve().parent / "web"
@@ -127,12 +124,15 @@ class SalesChange(BaseModel):
 
 
 @app.get("/ops/flights", dependencies=[Depends(require_operator)])
-def get_operations_flights():
-    with closing(sqlite3.connect(DB_PATH)) as connection:
-        connection.row_factory = sqlite3.Row
-        rows = connection.execute(REPORT_SQL).fetchall()
-
-    return {"flights": [dict(row) for row in rows]}
+def get_operations_flights(
+    limit: int = Query(default=50, ge=1, le=100),
+    cursor: Optional[str] = Query(default=None, min_length=1, max_length=2048),
+    number: Optional[str] = Query(default=None, min_length=1, max_length=32),
+):
+    try:
+        return list_flights_page(DB_PATH, limit, cursor, number)
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
 
 
 @app.patch("/ops/flights/sales", dependencies=[Depends(require_operator)])

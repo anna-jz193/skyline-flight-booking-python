@@ -24,3 +24,12 @@ CREATE TABLE IF NOT EXISTS bookings (
         CHECK (status IN ('CONFIRMED', 'CANCELLED')),
     created_utc TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
 );
+
+CREATE INDEX IF NOT EXISTS flights_departure_number_idx
+    ON flights(departure_utc, number);
+
+CREATE INDEX IF NOT EXISTS flights_route_departure_idx
+    ON flights(origin, destination, departure_utc);
+
+CREATE INDEX IF NOT EXISTS bookings_flight_status_idx
+    ON bookings(flight_id, status);
