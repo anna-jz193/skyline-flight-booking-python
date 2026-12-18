@@ -8,6 +8,9 @@ from book_flight import book_flight
 
 from search_flights import search_flights
 
+from cancel_booking import cancel_booking
+from lookup_booking import lookup_booking
+
 app = FastAPI(title="Skyline Flight Booking API")
 
 
@@ -26,11 +29,12 @@ def get_flights(
 
 
 # check if the flight is available for booking and return the booking reference
+EMAIL_PATTERN = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
 class BookingRequest(BaseModel):
     number: str = Field(min_length=1)
     departure_utc: str = Field(min_length=1)
     passengers: int = Field(ge=1, strict=True)
-    email: str = Field(pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+    email: str = Field(pattern=EMAIL_PATTERN)
 
 
 @app.post("/bookings", status_code=201)
@@ -46,3 +50,33 @@ def create_booking(request: BookingRequest):
         raise HTTPException(status_code=409, detail=str(error)) from error
 
     return {"reference": reference, "status": "CONFIRMED"}
+
+
+
+# check if the booking details 
+class BookingAccess(BaseModel):
+    reference: str = Field(pattern=r"^[0-9a-fA-F]{32}$")
+    email: str = Field(pattern=EMAIL_PATTERN)
+
+
+@app.post("/bookings/lookup")
+def get_booking(request: BookingAccess):
+    booking = lookup_booking(request.reference, request.email)
+
+    if booking is None:
+        raise HTTPException(
+            status_code=404,
+            detail="No booking found for that reference and email.",
+        )
+
+    return dict(booking)
+
+
+@app.post("/bookings/cancel")
+def cancel_existing_booking(request: BookingAccess):
+    try:
+        changed = cancel_booking(request.reference, request.email)
+    except ValueError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from error
+
+    return {"status": "CANCELLED", "changed": changed}
