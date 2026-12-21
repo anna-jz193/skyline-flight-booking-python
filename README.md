@@ -130,21 +130,3 @@ The operator comparison measures the original full response against the first
 page of the revised endpoint. Query medians are from five sequential calls
 in a local Linux test environment. The import change prioritizes bounded
 memory and preserves transactional rollback on bad input.
-
-## Skyline Route Operations dashboard
-
-[Download the Tableau workbook](skyline-route-operations-v2.twbx).
-
-The dashboard uses simulated data for two directional routes from June 1–28, 2027.
-It shows total bookings, weighted booking cancellation rate, route seat capacity,
-and bookings by departure date. The departure-date filter controls all views.
-
-To regenerate the demo CSV from the repository root:
-
-```bash
-python3 scripts/seed_tableau_demo.py
-```
-
-The script writes `reports/tableau_demo/daily_route_metrics.csv`.
-With all dates selected, expect 3,326 bookings and a 7.85% cancellation rate
-(261 cancelled bookings out of 3,326).
