@@ -86,6 +86,40 @@ one row per UTC departure date and directional route.
 The SQL aggregates bookings by flight before rolling up to routes. This
 keeps a flight's capacity from being counted once for every booking.
 
+
+### Tableau dashboard
+
+Open [skyline-route-capacity.twbx](skyline-route-capacity.twbx) in Tableau Public
+Desktop and select **Skyline Route Operations**.
+
+The dashboard uses simulated booking and capacity data for LAX → JFK and
+SFO → SEA from June 1–28, 2027. It shows scheduled seats and booked seat share
+by route, booking cancellation rates, and daily bookings by UTC departure date.
+The departure-date filter updates all charts and both KPI cards. The overall
+cancellation rate divides total cancelled bookings by total bookings for the
+selected dates.
+
+| Departure date filter | Total bookings | Booking cancellation rate |
+| --- | ---: | ---: |
+| All dates | 3,326 | 7.85% |
+| June 8, 2027 | 120 | 7.50% |
+
+#### Regenerate the demo data
+
+From the repository root, run:
+
+```bash
+python3 scripts/seed_tableau_demo.py
+```
+
+The script writes `reports/daily_route_metrics.csv` with 56 route-day rows,
+covering 56 scheduled flights and 8,624 scheduled seats. To use the regenerated
+CSV in Tableau, point the workbook's text-file connection to that path.
+
+The demo generator and `export_route_metrics.py` write to the same CSV path.
+Run the generator for simulated data or the exporter for metrics from the local
+Skyline database.
+
 ## Tests
 
 ```bash
