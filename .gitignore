@@ -3,3 +3,11 @@ __pycache__/
 *.sqlite
 .DS_Store
 /reports/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Python testing cache
+.pytest_cache/

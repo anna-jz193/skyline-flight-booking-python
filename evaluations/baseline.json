@@ -1,0 +1,36 @@
+
+{
+  "experiment_id": "EXP-001",
+  "experiment_name": "Unstructured flight information extraction",
+  "provider": "gemini",
+  "model": "gemini-helium",
+  "input": "Find two seats from SFO to SEA on June 1, 2027.",
+  "configuration": {
+    "temperature": 0.0,
+    "max_output_tokens": 512,
+    "structured_output": false
+  },
+  "expected": {
+    "origin": "SFO",
+    "destination": "SEA",
+    "departure_date": "2027-06-01",
+    "passengers": 2
+  },
+  "metrics": {
+    "latency_seconds": 9.318,
+    "input_tokens": 104,
+    "output_tokens": 65,
+    "thinking_tokens": 253,
+    "total_tokens": 422,
+    "correct_fields": 4,
+    "total_fields": 4,
+    "finish_reason": "STOP"
+  },
+  "evaluation": {
+    "method": "manual",
+    "semantic_extraction_passed": true,
+    "structured_output": false,
+    "hallucinated_availability": false,
+    "hallucinated_price": false
+  }
+}

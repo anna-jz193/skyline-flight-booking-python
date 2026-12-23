@@ -1,0 +1,54 @@
+
+{
+  "experiment_id": "EXP-003",
+  "experiment_name": "Missing information extraction and clarification routing",
+  "provider": "gemini",
+  "model": "gemini-helium",
+  "input": "Find flights from SFO to SEA.",
+  "configuration": {
+    "temperature": 0.0,
+    "max_output_tokens": 512,
+    "structured_output": true,
+    "schema": "FlightSearchDraft"
+  },
+  "expected": {
+    "origin": "SFO",
+    "destination": "SEA",
+    "departure_date": null,
+    "passengers": null
+  },
+  "actual": {
+    "origin": "SFO",
+    "destination": "SEA",
+    "departure_date": null,
+    "passengers": null
+  },
+  "decision": {
+    "status": "CLARIFICATION_REQUIRED",
+    "message": "What is your departure date? How many passengers are traveling?",
+    "missing_fields": [
+      "departure_date",
+      "passengers"
+    ],
+    "request": null
+  },
+  "metrics": {
+    "latency_seconds": 14.610,
+    "input_tokens": 373,
+    "output_tokens": 39,
+    "thinking_tokens": 243,
+    "total_tokens": 655,
+    "correct_fields": 4,
+    "total_fields": 4,
+    "finish_reason": "STOP"
+  },
+  "evaluation": {
+    "valid_json": true,
+    "pydantic_validation_passed": true,
+    "missing_information_detected": true,
+    "clarification_routing_passed": true,
+    "invented_missing_information": false,
+    "acceptance_criteria_passed": 7,
+    "acceptance_criteria_total": 7
+  }
+}

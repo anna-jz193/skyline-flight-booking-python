@@ -1,0 +1,1 @@
+{"experiment_id":"EXP-002","attempt":1,"model":"gemini-helium","status":"failed","error_code":503,"error_type":"UNAVAILABLE","error_category":"server_overload","latency_seconds":null,"total_tokens":null,"validation_passed":null}
